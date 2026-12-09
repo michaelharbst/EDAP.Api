@@ -1,5 +1,6 @@
 using EDAP.Api.Data;
 using EDAP.Api.Models;
+using EDAP.Api.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -22,6 +23,7 @@ builder.Services.AddAuthorization();
 // API
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
+builder.Services.AddScoped<PythonAnalysisService>();
 
 var app = builder.Build();
 
@@ -36,9 +38,9 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 // Identity endpoints
-app.MapGroup("/api/auth")
-    .MapIdentityApi<ApplicationUser>();
+app.MapGroup("/api/auth").MapIdentityApi<ApplicationUser>();
 
 app.MapControllers();
 
 app.Run();
+
