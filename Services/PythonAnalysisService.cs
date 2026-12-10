@@ -20,8 +20,33 @@ public class PythonAnalysisService
             ?? throw new InvalidOperationException("Python analysis script is not configured.");
     }
 
-    public async Task<string> AnalyzeProjectAsync(
-        int projectId, string measurement, bool workingDaysOnly)
+    public Task<string> AnalyzeProjectAsync(int projectId, string measurement, bool workingDaysOnly)
+    {
+        return RunAnalysisAsync(projectId, "cycle-time", workingDaysOnly, ["--measurement", measurement]);
+    }
+
+    public Task<string> AnalyzeTimeInStatusAsync(int projectId, bool workingDaysOnly, bool reopenedOnly)
+    {
+        string[] arguments = reopenedOnly ? ["--reopened-only"] : [];
+
+        return RunAnalysisAsync(projectId, "time-in-status", workingDaysOnly, arguments);
+    }
+
+    public Task<string> AnalyzeIndividualTimeInStatusAsync(int projectId, string workItemKey, bool workingDaysOnly)
+    {
+        return RunAnalysisAsync(projectId, "individual-time-in-status", workingDaysOnly,
+            ["--work-item-key", workItemKey]);
+    }
+
+    public Task<string> AnalyzeProcessConformanceAsync(int projectId, string[] expectedWorkflow)
+    {
+        string[] arguments = ["--expected-workflow", .. expectedWorkflow];
+
+        return RunAnalysisAsync(projectId, "process-conformance", false, arguments);
+    }
+
+    private async Task<string> RunAnalysisAsync(int projectId, string analysis, bool workingDaysOnly,
+        string[] arguments)
     {
         var startInfo = new ProcessStartInfo
         {
@@ -36,11 +61,14 @@ public class PythonAnalysisService
         startInfo.ArgumentList.Add(_analysisScript);
         startInfo.ArgumentList.Add("--project-id");
         startInfo.ArgumentList.Add(projectId.ToString());
-        startInfo.ArgumentList.Add("--measurement");
-        startInfo.ArgumentList.Add(measurement);
+        startInfo.ArgumentList.Add("--analysis");
+        startInfo.ArgumentList.Add(analysis);
 
         if (workingDaysOnly)
             startInfo.ArgumentList.Add("--working-days-only");
+
+        foreach (var argument in arguments)
+            startInfo.ArgumentList.Add(argument);
 
         using var process = Process.Start(startInfo)
             ?? throw new InvalidOperationException("Failed to start Python.");

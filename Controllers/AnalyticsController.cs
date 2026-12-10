@@ -35,4 +35,53 @@ public class AnalyticsController : ControllerBase
 
         return Content(json, "application/json");
     }
+
+    [HttpGet("{projectId:int}/timeinstatus")]
+    public async Task<IActionResult> GetTimeInStatus(int projectId, bool workingDaysOnly = false,
+    bool reopenedOnly = false)
+    {
+        if (!await _context.Projects.AnyAsync(p => p.Id == projectId))
+            return NotFound("Project not found.");
+
+        var json = await _analysisService.AnalyzeTimeInStatusAsync(projectId, workingDaysOnly, reopenedOnly);
+
+        return Content(json, "application/json");
+    }
+
+    [HttpGet("{projectId:int}/timeinstatus/{workItemKey}")]
+    public async Task<IActionResult> GetIndividualTimeInStatus(int projectId, string workItemKey,
+    bool workingDaysOnly = false)
+    {
+        if (!await _context.Projects.AnyAsync(p => p.Id == projectId))
+            return NotFound("Project not found.");
+
+        if (!await _context.WorkItems.AnyAsync(w => w.ProjectId == projectId && w.JiraIssueKey == workItemKey))
+            return NotFound("Work item not found.");
+
+        var json = await _analysisService.AnalyzeIndividualTimeInStatusAsync(projectId, workItemKey, workingDaysOnly);
+
+        return Content(json, "application/json");
+    }
+
+    [HttpGet("{projectId:int}/conformance")]
+    public async Task<IActionResult> GetProcessConformance(int projectId, [FromQuery] string[] expectedWorkflow)
+    {
+        if (expectedWorkflow.Length < 2)
+            return BadRequest("Workflow must contain at least two statuses.");
+
+        if (expectedWorkflow.Any(string.IsNullOrWhiteSpace))
+            return BadRequest("Status names must not be empty.");
+
+        if (expectedWorkflow.Distinct().Count() != expectedWorkflow.Length)
+            return BadRequest("Workflow must not contain duplicate statuses.");
+
+        if (!await _context.Projects.AnyAsync(p => p.Id == projectId))
+            return NotFound("Project not found.");
+
+        var json = await _analysisService.AnalyzeProcessConformanceAsync(projectId, expectedWorkflow);
+
+        return Content(json, "application/json");
+    }
+
+
 }

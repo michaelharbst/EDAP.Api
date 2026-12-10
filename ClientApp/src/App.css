@@ -1,8 +1,10 @@
 #root {
-    max-width: 1200px;
+    width: 100%;
+    max-width: none;
     margin: 0 auto;
     padding: 2rem;
     text-align: left;
+    box-sizing: border-box;
 }
 
 select {
@@ -32,6 +34,13 @@ section {
     font-weight: bold;
 }
 
+.workitem-summary {
+    font-size: 16px;
+    font-weight: 500;
+    margin-top: -8px;
+    margin-bottom: 20px;
+}
+
 .chart-tooltip {
     background: white;
     color: #222;
@@ -47,4 +56,153 @@ section {
 #root {
     width: 100%;
     box-sizing: border-box;
+}
+
+.main-navigation {
+    display: flex;
+    gap: 8px;
+    margin: 24px 0;
+    border-bottom: 1px solid #d1d5db;
+}
+
+    .main-navigation button {
+        background: transparent;
+        color: inherit;
+        border: none;
+        border-bottom: 3px solid transparent;
+        border-radius: 0;
+        padding: 12px 20px;
+        cursor: pointer;
+        font-size: 20px;
+        font-weight: 500;
+    }
+
+        .main-navigation button:hover {
+            background-color: rgba(128, 128, 128, 0.1);
+        }
+
+        .main-navigation button.active {
+            border-bottom-color: #2563eb;
+            color: #2563eb;
+            font-weight: 600;
+        }
+
+.project-selector {
+    margin-bottom: 20px;
+}
+
+.project-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0;
+    cursor: pointer;
+}
+
+.analysis-options {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0 0 20px;
+}
+
+    .analysis-options label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+@media (max-width: 1000px) {
+    .process-analysis-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.chart-note {
+    font-size: 0.85rem;
+    color: #64748b;
+    margin-top: 8px;
+}
+
+.expected-workflow {
+    padding: 12px;
+    background-color: #f1f5f9;
+    border-radius: 6px;
+    margin: 16px 0;
+}
+
+.cycle-time-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+    gap: 24px;
+    align-items: start;
+}
+
+.cycle-time-plot {
+    min-width: 0;
+}
+
+.cycle-time-details {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+}
+
+.individual-status-bar {
+    display: flex;
+    height: 45px;
+    margin: 20px 0;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+    .individual-status-bar > div {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 16px;
+        font-weight: 600;
+    }
+
+.individual-status-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 8px 0;
+}
+
+    .individual-status-row strong {
+        margin-left: auto;
+    }
+
+.status-color {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}
+
+@media (max-width: 1000px) {
+    .cycle-time-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+.process-analysis-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
+    gap: 24px;
+    align-items: start;
+}
+
+    .process-analysis-grid > section {
+        min-width: 0;
+    }
+
+@media (max-width: 1000px) {
+    .process-analysis-grid {
+        grid-template-columns: 1fr;
+    }
 }
