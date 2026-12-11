@@ -38,12 +38,14 @@ public class AnalyticsController : ControllerBase
 
     [HttpGet("{projectId:int}/timeinstatus")]
     public async Task<IActionResult> GetTimeInStatus(int projectId, bool workingDaysOnly = false,
-    bool reopenedOnly = false)
+    bool reopenedOnly = false, string completionFilter = "completed")
     {
+        if (completionFilter is not ("completed" or "all" or "open"))
+            return BadRequest("Invalid completion filter.");
         if (!await _context.Projects.AnyAsync(p => p.Id == projectId))
             return NotFound("Project not found.");
 
-        var json = await _analysisService.AnalyzeTimeInStatusAsync(projectId, workingDaysOnly, reopenedOnly);
+        var json = await _analysisService.AnalyzeTimeInStatusAsync(projectId, workingDaysOnly, reopenedOnly, completionFilter);
 
         return Content(json, "application/json");
     }

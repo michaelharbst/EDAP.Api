@@ -25,9 +25,12 @@ public class PythonAnalysisService
         return RunAnalysisAsync(projectId, "cycle-time", workingDaysOnly, ["--measurement", measurement]);
     }
 
-    public Task<string> AnalyzeTimeInStatusAsync(int projectId, bool workingDaysOnly, bool reopenedOnly)
+    public Task<string> AnalyzeTimeInStatusAsync(int projectId, bool workingDaysOnly,
+        bool reopenedOnly, string completionFilter = "completed")
     {
-        string[] arguments = reopenedOnly ? ["--reopened-only"] : [];
+        string[] arguments = reopenedOnly
+            ? ["--completion-filter", completionFilter, "--reopened-only"]
+            : ["--completion-filter", completionFilter];
 
         return RunAnalysisAsync(projectId, "time-in-status", workingDaysOnly, arguments);
     }

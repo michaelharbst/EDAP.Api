@@ -20,6 +20,43 @@ section {
     border-radius: 6px;
 }
 
+.workflow-duration-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 20px;
+    align-items: start;
+}
+
+.workflow-duration-statistics {
+    min-width: 0;
+}
+
+.workflow-statistics-header,
+.workflow-statistics-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    text-align: center;
+    align-items: center;
+}
+
+.workflow-statistics-header {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 5px;
+}
+
+.workflow-statistics-row {
+    height: 65px;
+    font-size: 18px;
+}
+
+@media (max-width: 1000px) {
+    .workflow-duration-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
 .working-days {
     display: block;
     margin: 16px 0;

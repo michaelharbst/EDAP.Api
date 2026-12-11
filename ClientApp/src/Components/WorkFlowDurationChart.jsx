@@ -29,7 +29,27 @@ function formatDuration(days) {
     return `${days.toFixed(2)} d`
 }
 
-export default function WorkflowDurationChart({ analyses, statistic = 'p50' }) {
+function WorkflowEndLabel({ x, y, width, height }) {
+    const endX = x + width
+
+    return (
+        <g>
+            <line x1={endX} x2={endX}
+                y1={y - 4} y2={y + height + 4}
+                stroke="#16a34a" strokeWidth={4} />
+
+            <text x={endX + 8} y={y + height / 2}
+                dominantBaseline="middle"
+                fill="#16a34a" fontSize={16} fontWeight={600}>
+                Done
+            </text>
+        </g>
+    )
+}
+
+export default function WorkflowDurationChart({
+    analyses, statistic = 'p50', completionFilter = 'completed'
+}) {
 
     const availableStatuses = [...new Set(
         analyses.flatMap(analysis => Object.keys(analysis.statistics))
@@ -40,49 +60,91 @@ export default function WorkflowDurationChart({ analyses, statistic = 'p50' }) {
         ...availableStatuses.filter(status => !STATUS_ORDER.includes(status))
     ]
 
-    if (statuses.length === 0)
+    const validAnalyses = analyses.filter(analysis => analysis.workitemCount > 0)
+
+    if (statuses.length === 0 || validAnalyses.length === 0)
         return <p>No data available for the selected projects and filters.</p>
 
-    const chartData = analyses.map(analysis => {
+    const chartData = validAnalyses.map(analysis => {
         const row = { projectName: analysis.projectName }
 
         statuses.forEach(status => {
             row[status] = analysis.statistics[status]?.[statistic] ?? null
         })
 
+        row.combinedDuration = statuses.reduce((sum, status) => sum + (row[status] ?? 0), 0)
+        row.actualDuration = analysis.totalDuration?.[statistic] ?? null
+
         return row
     })
 
+    const showDone = completionFilter === 'completed'
+
     return (
-        <ResponsiveContainer width="100%" height={analyses.length * 65 + 70}>
-            <BarChart data={chartData} layout="vertical"
-                margin={{ top: 5, right: 30, bottom: 5, left: 20 }}>
+        <div className="workflow-duration-layout">
 
-                <CartesianGrid strokeDasharray="3 3" />
+            <ResponsiveContainer width="100%" height={chartData.length * 65 + 70}>
+                <BarChart data={chartData} layout="vertical"
+                    margin={{ top: 5, right: 80, bottom: 5, left: 20 }}>
 
-                <XAxis type="number" domain={[0, 'auto']} tickFormatter={formatDuration} />
+                    <CartesianGrid strokeDasharray="3 3" />
 
-                <YAxis type="category" dataKey="projectName" width={160} interval={0} />
+                    <XAxis type="number" domain={[0, 'auto']} tickFormatter={formatDuration} />
 
-                <Tooltip formatter={formatDuration} />
+                    <YAxis type="category" dataKey="projectName" width={160} interval={0} />
 
-                <Legend />
+                    <Tooltip formatter={formatDuration} />
 
-                {statuses.map(status => (
-                    <Bar key={status} dataKey={status} stackId="workflow"
-                        fill={STATUS_COLORS[status] ?? '#9333ea'}
-                        barSize={50} isAnimationActive={false}>
+                    <Legend itemSorter={item => statuses.indexOf(item.dataKey)} />
 
-                        <LabelList dataKey={status}
-                            position="center"
-                            fill="#ffffff"
-                            fontSize={20}
-                            formatter={value => value > 0 ? value.toFixed(1) : ''} />
+                    {statuses.map(status => (
+                        <Bar key={status} dataKey={status} stackId="workflow"
+                            fill={STATUS_COLORS[status] ?? '#9333ea'}
+                            barSize={50} isAnimationActive={false}>
 
-                    </Bar>
+                            <LabelList dataKey={status}
+                                position="center"
+                                fill="#ffffff"
+                                fontSize={20}
+                                formatter={value => value > 0 ? value.toFixed(1) : ''} />
+
+                            {showDone && (
+                                <LabelList dataKey={status}
+                                    content={props => {
+                                        const row = chartData[props.index]
+
+                                        const lastStatus = statuses.findLast(
+                                            name => row?.[name] > 0
+                                        )
+
+                                        return status === lastStatus
+                                            ? <WorkflowEndLabel {...props} />
+                                            : null
+                                    }} />
+                            )}
+
+                        </Bar>
+                    ))}
+
+                </BarChart>
+            </ResponsiveContainer>
+
+            <div className="workflow-duration-statistics">
+
+                <div className="workflow-statistics-header">
+                    <span>Sum of status medians</span>
+                    <span>Actual median</span>
+                </div>
+
+                {chartData.map(row => (
+                    <div key={row.projectName} className="workflow-statistics-row">
+                        <span>{formatDuration(row.combinedDuration)}</span>
+                        <strong>{formatDuration(row.actualDuration)}</strong>
+                    </div>
                 ))}
 
-            </BarChart>
-        </ResponsiveContainer>
+            </div>
+
+        </div>
     )
 }

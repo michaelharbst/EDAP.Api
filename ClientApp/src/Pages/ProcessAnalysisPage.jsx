@@ -9,6 +9,7 @@ export default function ProcessAnalysisPage({ projects }) {
     const [workingDaysOnly, setWorkingDaysOnly] = useState(false)
     const [reopenedOnly, setReopenedOnly] = useState(false)
     const [statistic, setStatistic] = useState('p50')
+    const [completionFilter, setCompletionFilter] = useState('completed')
 
     const [analyses, setAnalyses] = useState([])
     const [analysisLoading, setAnalysisLoading] = useState(false)
@@ -32,15 +33,16 @@ export default function ProcessAnalysisPage({ projects }) {
                 const results = []
 
                 for (const projectId of selectedProjectIds) {
-                    const cacheKey = `${projectId}-${workingDaysOnly}-${reopenedOnly}`
-                    
+                    const cacheKey = `${projectId}-${workingDaysOnly}-${reopenedOnly}-${completionFilter}`
+
                     if (analysisCache.current.has(cacheKey)) {
                         results.push(analysisCache.current.get(cacheKey))
                         continue
                     }
 
                     const url = `/api/analytics/${projectId}/timeinstatus` +
-                        `?workingDaysOnly=${workingDaysOnly}&reopenedOnly=${reopenedOnly}`
+                        `?workingDaysOnly=${workingDaysOnly}&reopenedOnly=${reopenedOnly}` +
+                        `&completionFilter=${completionFilter}`
 
                     const response = await fetch(url, { signal: controller.signal })
 
@@ -72,7 +74,7 @@ export default function ProcessAnalysisPage({ projects }) {
 
         return () => controller.abort()
 
-    }, [selectedProjectIds, workingDaysOnly, reopenedOnly, projects])
+    }, [selectedProjectIds, workingDaysOnly, reopenedOnly, completionFilter, projects])
 
     return (
         <section>
@@ -86,7 +88,18 @@ export default function ProcessAnalysisPage({ projects }) {
 
                 <div className="analysis-options">
                     <h3>Time in Status – Analysis options</h3>
+                    <label htmlFor="completion-filter">
+                        Work item selection:
 
+                        <select id="completion-filter" value={completionFilter}
+                            onChange={e => setCompletionFilter(e.target.value)}>
+
+                            <option value="completed">Completed work items</option>
+                            <option value="all">All work items</option>
+                            <option value="open">Open work items</option>
+
+                        </select>
+                    </label>
                     <label>
                         <input type="checkbox" checked={workingDaysOnly}
                             onChange={e => setWorkingDaysOnly(e.target.checked)} />
@@ -131,10 +144,11 @@ export default function ProcessAnalysisPage({ projects }) {
                         <section>
                             <h3>Median Workflow Duration – Project Comparison</h3>
 
-                            <WorkflowDurationChart analyses={analyses} statistic="p50" />
+                            <WorkflowDurationChart analyses={analyses} statistic="p50"
+                                completionFilter={completionFilter} />
 
                             <p className="chart-note">
-                                Combined status durations, not actual end-to-end duration statistics.
+                                The sum of individual status medians may differ from the median of total process durations.
                             </p>
                         </section>
                     )}

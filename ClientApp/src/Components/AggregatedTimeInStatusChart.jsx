@@ -3,6 +3,7 @@
     Tooltip, Legend, ResponsiveContainer
 } from 'recharts'
 
+const STATUS_ORDER = ['Backlog', 'To Do', 'In Progress', 'In Review']
 const PROJECT_COLORS = ['#2563eb', '#d97706', '#9333ea', '#0d9488', '#db2777']
 
 function formatDuration(days) {
@@ -23,9 +24,14 @@ function formatDuration(days) {
 
 export default function AggregatedTimeInStatusChart({ analyses, statistic = 'p50' }) {
 
-    const statuses = [...new Set(
+    const availableStatuses = [...new Set(
         analyses.flatMap(analysis => Object.keys(analysis.statistics))
     )].filter(status => status !== 'Done')
+
+    const statuses = [
+        ...STATUS_ORDER.filter(status => availableStatuses.includes(status)),
+        ...availableStatuses.filter(status => !STATUS_ORDER.includes(status))
+    ]
 
     if (statuses.length === 0)
         return <p>No data available for the selected projects and filters.</p>
