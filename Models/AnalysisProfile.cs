@@ -1,5 +1,6 @@
 ﻿namespace EDAP.Api.Models;
 
+
 public class AnalysisProfile
 {
     public int Id { get; set; }
@@ -16,4 +17,6 @@ public class AnalysisProfile
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
     public Project Project { get; set; } = null!;
+
+    public ICollection<WorkflowStatus> WorkflowStatuses { get; set; } = new List<WorkflowStatus>();
 }

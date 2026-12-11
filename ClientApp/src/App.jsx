@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import CycleTimePage from './Pages/CycleTimePage'
 import ProcessAnalysisPage from './Pages/ProcessAnalysisPage'
+import AdministrationPage from './Pages/AdministrationPage'
 import './App.css'
 
 function App() {
@@ -28,25 +29,34 @@ function App() {
             <h2>Engineering Data Integration & Analytics Platform</h2>
 
             <nav className="main-navigation">
-                <button className={activePage === 'cycle-time' ? 'active' : ''}
+                <button
+                    className={activePage === 'cycle-time' ? 'active' : ''}
                     onClick={() => setActivePage('cycle-time')}>
                     Cycle Time
                 </button>
 
-                <button className={activePage === 'process-analysis' ? 'active' : ''}
+                <button
+                    className={activePage === 'process-analysis' ? 'active' : ''}
                     onClick={() => setActivePage('process-analysis')}>
                     Process Analysis
                 </button>
+
+                <button
+                    className={activePage === 'administration' ? 'active' : ''}
+                    onClick={() => setActivePage('administration')}>
+                    Administration
+                </button>
             </nav>
+            {!loading && !error && activePage === 'cycle-time' && (
+                <CycleTimePage projects={projects} />
+            )}
 
-            {loading && <p>Loading projects...</p>}
-            {error && <p>{error}</p>}
+            {!loading && !error && activePage === 'process-analysis' && (
+                <ProcessAnalysisPage projects={projects} />
+            )}
 
-            {!loading && !error && (
-                <>
-                    {activePage === 'cycle-time' && <CycleTimePage projects={projects} />}
-                    {activePage === 'process-analysis' && <ProcessAnalysisPage projects={projects} />}
-                </>
+            {!loading && !error && activePage === 'administration' && (
+                <AdministrationPage projects={projects} />
             )}
         </main>
     )

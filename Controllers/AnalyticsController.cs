@@ -1,21 +1,25 @@
 ﻿using EDAP.Api.Data;
 using EDAP.Api.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 
 namespace EDAP.Api.Controllers;
 
 [ApiController]
+[Authorize(Roles = "Admin,Analyst")]
 [Route("api/[controller]")]
 public class AnalyticsController : ControllerBase
 {
     private readonly Db _context;
     private readonly PythonAnalysisService _analysisService;
+    private readonly WorkflowConfigurationService _workflowService;
 
-    public AnalyticsController(Db context, PythonAnalysisService analysisService)
+    public AnalyticsController(Db context, PythonAnalysisService analysisService, WorkflowConfigurationService workflowService)
     {
         _context = context;
         _analysisService = analysisService;
+        _workflowService = workflowService;
     }
 
     [HttpGet("{projectId:int}/cycletime")]
@@ -66,19 +70,12 @@ public class AnalyticsController : ControllerBase
     }
 
     [HttpGet("{projectId:int}/conformance")]
-    public async Task<IActionResult> GetProcessConformance(int projectId, [FromQuery] string[] expectedWorkflow)
+    public async Task<IActionResult> GetProcessConformance(int projectId)
     {
-        if (expectedWorkflow.Length < 2)
-            return BadRequest("Workflow must contain at least two statuses.");
-
-        if (expectedWorkflow.Any(string.IsNullOrWhiteSpace))
-            return BadRequest("Status names must not be empty.");
-
-        if (expectedWorkflow.Distinct().Count() != expectedWorkflow.Length)
-            return BadRequest("Workflow must not contain duplicate statuses.");
-
         if (!await _context.Projects.AnyAsync(p => p.Id == projectId))
             return NotFound("Project not found.");
+
+        var expectedWorkflow = await _workflowService.GetWorkflowAsync(projectId);
 
         var json = await _analysisService.AnalyzeProcessConformanceAsync(projectId, expectedWorkflow);
 

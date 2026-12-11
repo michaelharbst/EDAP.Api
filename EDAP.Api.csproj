@@ -5,6 +5,7 @@
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<DefaultItemExcludes>$(DefaultItemExcludes);ClientApp/node_modules/**;ClientApp/dist/**</DefaultItemExcludes>
+		<UserSecretsId>b183f8f0-649a-4159-9ec1-211d200910ab</UserSecretsId>
 	</PropertyGroup>
 
 	<ItemGroup>

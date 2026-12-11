@@ -8,9 +8,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Database
 builder.Services.AddDbContext<Db>(options =>
-    options.UseSqlServer(
-        builder.Configuration.GetConnectionString(
-            "DefaultConnection")));
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 // Identity
 builder.Services
@@ -18,14 +16,40 @@ builder.Services
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<Db>();
 
+builder.Services.Configure<IdentityOptions>(options =>
+{
+    options.Password.RequiredLength = 8;
+    options.Password.RequireDigit = true;
+    options.Password.RequireUppercase = true;
+    options.Password.RequireLowercase = true;
+    options.Password.RequireNonAlphanumeric = false;
+    options.Password.RequiredUniqueChars = 1;
+
+    options.User.RequireUniqueEmail = true;
+
+    options.SignIn.RequireConfirmedEmail = false;
+    options.SignIn.RequireConfirmedAccount = false;
+
+    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+    options.Lockout.MaxFailedAccessAttempts = 5;
+    options.Lockout.AllowedForNewUsers = true;
+});
+
 builder.Services.AddAuthorization();
+
+// Application services
+builder.Services.AddScoped<PythonAnalysisService>();
+builder.Services.AddScoped<PythonImportService>();
+builder.Services.AddScoped<WorkflowConfigurationService>();
 
 // API
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
-builder.Services.AddScoped<PythonAnalysisService>();
 
 var app = builder.Build();
+
+// Initialize Identity roles and administrator
+await IdentityInitializer.InitializeAsync(app.Services, app.Configuration);
 
 if (app.Environment.IsDevelopment())
 {
@@ -37,10 +61,6 @@ app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 
-// Identity endpoints
-app.MapGroup("/api/auth").MapIdentityApi<ApplicationUser>();
-
 app.MapControllers();
 
 app.Run();
-

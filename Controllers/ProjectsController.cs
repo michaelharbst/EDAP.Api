@@ -1,19 +1,70 @@
 ﻿using EDAP.Api.Data;
+using EDAP.Api.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
 
 namespace EDAP.Api.Controllers;
 
 [ApiController]
+[Authorize(Roles = "Admin,Analyst")]
 [Route("api/[controller]")]
 public class ProjectsController : ControllerBase
 {
     private readonly Db _context;
-
-    public ProjectsController(Db context)
+    private readonly WorkflowConfigurationService _workflowService;
+    
+    public ProjectsController(Db context, WorkflowConfigurationService workflowService)
     {
         _context = context;
+        _workflowService = workflowService;
     }
+    [HttpGet("{projectId:int}/workflow")]
+    public async Task<IActionResult> GetWorkflow(int projectId)
+    {
+        if (!await _context.Projects.AnyAsync(p => p.Id == projectId))
+            return NotFound("Project not found.");
+
+        var statuses = await _workflowService.GetWorkflowAsync(projectId);
+
+        return Ok(new
+        {
+            ProjectId = projectId,
+            Statuses = statuses
+        });
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpPut("{projectId:int}/workflow")]
+    public async Task<IActionResult> SaveWorkflow(int projectId, [FromBody] string[] statuses)
+    {
+        if (!WorkflowConfigurationService.IsValidWorkflow(statuses))
+            return BadRequest("Invalid workflow configuration.");
+
+        if (!await _context.Projects.AnyAsync(p => p.Id == projectId))
+            return NotFound("Project not found.");
+
+        await _workflowService.SaveWorkflowAsync(projectId, statuses);
+
+        return Ok(new
+        {
+            ProjectId = projectId,
+            Statuses = statuses
+        });
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpDelete("{projectId:int}/workflow")]
+    public async Task<IActionResult> ResetWorkflow(int projectId)
+    {
+        if (!await _context.Projects.AnyAsync(p => p.Id == projectId))
+            return NotFound("Project not found.");
+
+        await _workflowService.ResetWorkflowAsync(projectId);
+
+        return NoContent();
+    }
+
 
     [HttpGet]
     public async Task<IActionResult> GetProjects()

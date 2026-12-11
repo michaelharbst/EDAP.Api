@@ -206,6 +206,41 @@ namespace EDAP.Api.Migrations
                     b.ToTable("DataSources");
                 });
 
+            modelBuilder.Entity("EDAP.Api.Models.ImportLog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("ImportedCompleted")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ImportedStart")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("JiraProjectKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Message")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JiraProjectKey", "ImportedStart");
+
+                    b.ToTable("ImportLogs");
+                });
+
             modelBuilder.Entity("EDAP.Api.Models.Project", b =>
                 {
                     b.Property<int>("Id")
@@ -307,6 +342,36 @@ namespace EDAP.Api.Migrations
                     b.HasIndex("ProjectId", "DataSourceId");
 
                     b.ToTable("WorkItems");
+                });
+
+            modelBuilder.Entity("EDAP.Api.Models.WorkflowStatus", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AnalysisProfileId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StatusName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AnalysisProfileId", "Position")
+                        .IsUnique();
+
+                    b.HasIndex("AnalysisProfileId", "StatusName")
+                        .IsUnique();
+
+                    b.ToTable("WorkflowStatuses");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -495,6 +560,17 @@ namespace EDAP.Api.Migrations
                     b.Navigation("Project");
                 });
 
+            modelBuilder.Entity("EDAP.Api.Models.WorkflowStatus", b =>
+                {
+                    b.HasOne("EDAP.Api.Models.AnalysisProfile", "AnalysisProfile")
+                        .WithMany("WorkflowStatuses")
+                        .HasForeignKey("AnalysisProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AnalysisProfile");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -544,6 +620,11 @@ namespace EDAP.Api.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("EDAP.Api.Models.AnalysisProfile", b =>
+                {
+                    b.Navigation("WorkflowStatuses");
                 });
 
             modelBuilder.Entity("EDAP.Api.Models.DataSource", b =>

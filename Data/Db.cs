@@ -17,6 +17,8 @@ public class Db : IdentityDbContext<ApplicationUser>
     public DbSet<WorkItem> WorkItems { get; set; }
     public DbSet<ChangeEvent> ChangeEvents { get; set; }
     public DbSet<AnalysisProfile> AnalysisProfiles { get; set; }
+    public DbSet<WorkflowStatus> WorkflowStatuses { get; set; }
+    public DbSet<ImportLog> ImportLogs { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -79,6 +81,58 @@ public class Db : IdentityDbContext<ApplicationUser>
         modelBuilder.Entity<WorkItem>()
             .Property(w => w.StoryPoints)
             .HasPrecision(10, 2);
+
+        //Import workflow statuses
+
+        modelBuilder.Entity<WorkflowStatus>()
+    .Property(s => s.StatusName)
+    .HasMaxLength(100)
+    .IsRequired();
+
+        modelBuilder.Entity<WorkflowStatus>()
+            .HasIndex(s => new
+            {
+                s.AnalysisProfileId,
+                s.Position
+            })
+            .IsUnique();
+
+        modelBuilder.Entity<WorkflowStatus>()
+            .HasIndex(s => new
+            {
+                s.AnalysisProfileId,
+                s.StatusName
+            })
+            .IsUnique();
+
+        modelBuilder.Entity<WorkflowStatus>()
+            .HasOne(s => s.AnalysisProfile)
+            .WithMany(p => p.WorkflowStatuses)
+            .HasForeignKey(s => s.AnalysisProfileId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Import logging
+
+        modelBuilder.Entity<ImportLog>()
+            .Property(i => i.JiraProjectKey)
+            .HasMaxLength(100)
+            .IsRequired();
+
+        modelBuilder.Entity<ImportLog>()
+            .Property(i => i.Status)
+            .HasMaxLength(20)
+            .IsRequired();
+
+        modelBuilder.Entity<ImportLog>()
+            .Property(i => i.Message)
+            .HasMaxLength(4000);
+
+        modelBuilder.Entity<ImportLog>()
+            .HasIndex(i => new
+            {
+                i.JiraProjectKey,
+                i.ImportedStart
+            });
 
         modelBuilder.Entity<Project>()
     .HasAlternateKey(p => new
