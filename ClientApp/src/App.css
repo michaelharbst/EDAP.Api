@@ -343,3 +343,26 @@ section {
     padding: 8px;
     font-size: 14px;
 }
+
+.import-statistics {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+    background: #f0f4f8;
+    padding: 16px;
+    border-radius: 6px;
+    margin: 16px 0;
+}
+
+    .import-statistics strong {
+        text-align: right;
+    }
+
+.import-history-container {
+    overflow-x: auto;
+}
+
+.import-history td,
+.import-history th {
+    white-space: nowrap;
+}

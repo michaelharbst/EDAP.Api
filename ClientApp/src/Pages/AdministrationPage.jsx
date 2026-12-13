@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+﻿import { useState, useEffect } from 'react'
 import { apiFetch, clearAnalysisCache } from '../Services/api'
 
 const ALLOWED_STATUSES = ['Backlog', 'To Do', 'In Progress', 'In Review', 'Done']
@@ -15,12 +15,24 @@ export default function AdministrationPage({ projects, onDataImported }) {
     const [importResult, setImportResult] = useState(null)
     const [importError, setImportError] = useState('')
     const [importHistory, setImportHistory] = useState([])
+    const [historyError, setHistoryError] = useState('')
+    const [historyLoading, setHistoryLoading] = useState(true)
+
+
+    useEffect(() => {
+        const controller = new AbortController()
+
+        loadImportHistory(controller.signal)
+
+        return () => controller.abort()
+    }, [])
 
     async function loadWorkflow(projectId) {
         setSelectedProjectId(projectId)
         setStatuses([])
         setWorkflowMessage('')
         setWorkflowError('')
+
 
         if (!projectId)
             return
@@ -98,16 +110,25 @@ export default function AdministrationPage({ projects, onDataImported }) {
         }
     }
 
-    async function loadImportHistory() {
+    async function loadImportHistory(signal) {
         try {
-            const response = await apiFetch('/api/import/history')
+            const response = await apiFetch('/api/import/history', { signal })
 
             if (!response.ok)
                 throw new Error(`Failed to load import history: HTTP ${response.status}`)
 
-            setImportHistory(await response.json())
+            const data = await response.json()
+
+            if (!signal?.aborted) {
+                setImportHistory(data)
+                setHistoryError('')
+            }
         } catch (error) {
-            setImportError(error.message)
+            if (!signal?.aborted && error.name !== 'AbortError')
+                setHistoryError(error.message)
+        } finally {
+            if (!signal?.aborted)
+                setHistoryLoading(false)
         }
     }
 
@@ -135,7 +156,7 @@ export default function AdministrationPage({ projects, onDataImported }) {
 
             clearAnalysisCache()
             await onDataImported()
-            
+
         } catch (error) {
             setImportError(error.message)
         } finally {
@@ -208,15 +229,12 @@ export default function AdministrationPage({ projects, onDataImported }) {
                     <label htmlFor="import-project-key">Jira project key: </label>
 
                     <input id="import-project-key" value={projectKey} disabled={importLoading}
-                        placeholder="e.g. SCRUM" onChange={e => setProjectKey(e.target.value.toUpperCase())} />
+                        placeholder="e.g. SCRUM"
+                        onChange={e => setProjectKey(e.target.value.toUpperCase())} />
 
                     <div className="administration-actions">
                         <button onClick={importProject} disabled={importLoading || !projectKey.trim()}>
                             {importLoading ? 'Importing...' : 'Import Jira data'}
-                        </button>
-
-                        <button onClick={loadImportHistory} disabled={importLoading}>
-                            Load import history
                         </button>
                     </div>
 
@@ -224,18 +242,53 @@ export default function AdministrationPage({ projects, onDataImported }) {
                     {importError && <p className="error-message">{importError}</p>}
 
                     {importResult?.status === 'Completed' && (
-                        <p className="success-message">{importResult.message}</p>
+                        <>
+                            <p className="success-message">{importResult.message}</p>
+
+                            <div className="import-statistics">
+                                <div>Work items in database</div>
+                                <strong>{importResult.totalCount ?? '–'}</strong>
+
+                                <div>New work items</div>
+                                <strong>{importResult.newCount ?? '–'}</strong>
+
+                                <div>Updated work items</div>
+                                <strong>{importResult.updatedCount ?? '–'}</strong>
+
+                                <div>Unchanged work items</div>
+                                <strong>{importResult.unchangedCount ?? '–'}</strong>
+
+                                <div>Missing from Jira</div>
+                                <strong>{importResult.missingCount ?? '–'}</strong>
+                            </div>
+
+                            <p className="chart-note">
+                                Missing work items are retained in the database.
+                            </p>
+                        </>
+                    )}
+
+                    <h4>Import history</h4>
+
+                    {historyLoading && <p>Loading import history...</p>}
+                    {historyError && <p className="error-message">{historyError}</p>}
+
+                    {!historyLoading && !historyError && importHistory.length === 0 && (
+                        <p>No import history available.</p>
                     )}
 
                     {importHistory.length > 0 && (
-                        <>
-                            <h4>Import history</h4>
-
+                        <div className="import-history-container">
                             <table className="import-history">
                                 <thead>
                                     <tr>
                                         <th>Project</th>
                                         <th>Started</th>
+                                        <th>Total</th>
+                                        <th>New</th>
+                                        <th>Updated</th>
+                                        <th>Unchanged</th>
+                                        <th>Missing</th>
                                         <th>Status</th>
                                     </tr>
                                 </thead>
@@ -244,6 +297,11 @@ export default function AdministrationPage({ projects, onDataImported }) {
                                         <tr key={item.id}>
                                             <td>{item.jiraProjectKey}</td>
                                             <td>{new Date(item.importedStart).toLocaleString('en-GB')}</td>
+                                            <td>{item.totalCount ?? '–'}</td>
+                                            <td>{item.newCount ?? '–'}</td>
+                                            <td>{item.updatedCount ?? '–'}</td>
+                                            <td>{item.unchangedCount ?? '–'}</td>
+                                            <td>{item.missingCount ?? '–'}</td>
                                             <td className={item.status === 'Failed' ? 'error-message' : ''}>
                                                 {item.status}
                                             </td>
@@ -251,7 +309,7 @@ export default function AdministrationPage({ projects, onDataImported }) {
                                     ))}
                                 </tbody>
                             </table>
-                        </>
+                        </div>
                     )}
                 </section>
             </div>

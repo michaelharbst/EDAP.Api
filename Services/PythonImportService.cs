@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Text.Json;
 using EDAP.Api.Data;
 using EDAP.Api.Models;
 
@@ -12,7 +13,7 @@ public class PythonImportService
     private readonly string _importScript;
     private readonly ILogger<PythonImportService> _logger;
 
-    public PythonImportService(Db context, IConfiguration configuration, ILogger<PythonImportService> logger    )
+    public PythonImportService(Db context, IConfiguration configuration, ILogger<PythonImportService> logger)
     {
         _context = context;
         _logger = logger;
@@ -41,16 +42,27 @@ public class PythonImportService
 
         try
         {
-            await RunImportAsync(projectKey);
+            var output = await RunImportAsync(projectKey);
+
+            using var document = JsonDocument.Parse(output);
+            var statistics = document.RootElement;
+
+            importLog.TotalCount = statistics.GetProperty("totalCount").GetInt32();
+            importLog.NewCount = statistics.GetProperty("newCount").GetInt32();
+            importLog.UpdatedCount = statistics.GetProperty("updatedCount").GetInt32();
+            importLog.UnchangedCount = statistics.GetProperty("unchangedCount").GetInt32();
+            importLog.MissingCount = statistics.GetProperty("missingCount").GetInt32();
 
             importLog.Status = "Completed";
             importLog.Message = "Jira import completed successfully.";
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex,"Jira import failed for project {ProjectKey}.", projectKey);
+            _logger.LogError(ex, "Jira import failed for project {ProjectKey}.", projectKey);
+
             importLog.Status = "Failed";
-            importLog.Message = "Jira import failed. Check application logs.";
+            importLog.Message = $"Import of Jira project {projectKey} failed. " +
+                "Check the project key, permissions and application logs.";
         }
         finally
         {
@@ -61,7 +73,7 @@ public class PythonImportService
         return importLog;
     }
 
-    private async Task RunImportAsync(string projectKey)
+    private async Task<string> RunImportAsync(string projectKey)
     {
         var startInfo = new ProcessStartInfo
         {
@@ -85,11 +97,20 @@ public class PythonImportService
 
         await process.WaitForExitAsync();
 
-        await outputTask;
-        await errorTask;
+        var output = await outputTask;
+        var error = await errorTask;
 
         if (process.ExitCode != 0)
-            throw new InvalidOperationException(
-                $"Python import failed with exit code {process.ExitCode}.");
+        {
+            _logger.LogError("Python import failed with exit code {ExitCode}:\n{Diagnostics}",
+                process.ExitCode, error);
+
+            throw new InvalidOperationException($"Python import failed with exit code {process.ExitCode}.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(error))
+            _logger.LogInformation("Python import diagnostics:\n{Diagnostics}", error);
+
+        return output;
     }
 }

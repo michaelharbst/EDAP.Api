@@ -4,6 +4,8 @@ namespace EDAP.Api.Services;
 
 public class PythonAnalysisService
 {
+    private static readonly SemaphoreSlim AnalysisLock = new(1, 1);
+
     private readonly string _pythonExecutable;
     private readonly string _workingDirectory;
     private readonly string _analysisScript;
@@ -51,42 +53,51 @@ public class PythonAnalysisService
     private async Task<string> RunAnalysisAsync(int projectId, string analysis, bool workingDaysOnly,
         string[] arguments)
     {
-        var startInfo = new ProcessStartInfo
+        await AnalysisLock.WaitAsync();
+
+        try
         {
-            FileName = _pythonExecutable,
-            WorkingDirectory = _workingDirectory,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true
-        };
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = _pythonExecutable,
+                WorkingDirectory = _workingDirectory,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
 
-        startInfo.ArgumentList.Add(_analysisScript);
-        startInfo.ArgumentList.Add("--project-id");
-        startInfo.ArgumentList.Add(projectId.ToString());
-        startInfo.ArgumentList.Add("--analysis");
-        startInfo.ArgumentList.Add(analysis);
+            startInfo.ArgumentList.Add(_analysisScript);
+            startInfo.ArgumentList.Add("--project-id");
+            startInfo.ArgumentList.Add(projectId.ToString());
+            startInfo.ArgumentList.Add("--analysis");
+            startInfo.ArgumentList.Add(analysis);
 
-        if (workingDaysOnly)
-            startInfo.ArgumentList.Add("--working-days-only");
+            if (workingDaysOnly)
+                startInfo.ArgumentList.Add("--working-days-only");
 
-        foreach (var argument in arguments)
-            startInfo.ArgumentList.Add(argument);
+            foreach (var argument in arguments)
+                startInfo.ArgumentList.Add(argument);
 
-        using var process = Process.Start(startInfo)
-            ?? throw new InvalidOperationException("Failed to start Python.");
+            using var process = Process.Start(startInfo)
+                ?? throw new InvalidOperationException("Failed to start Python.");
 
-        var outputTask = process.StandardOutput.ReadToEndAsync();
-        var errorTask = process.StandardError.ReadToEndAsync();
+            var outputTask = process.StandardOutput.ReadToEndAsync();
+            var errorTask = process.StandardError.ReadToEndAsync();
 
-        await process.WaitForExitAsync();
+            await process.WaitForExitAsync();
 
-        var output = await outputTask;
-        var error = await errorTask;
+            var output = await outputTask;
+            var error = await errorTask;
 
-        if (process.ExitCode != 0)
-            throw new InvalidOperationException($"Python analysis failed: {error}");
+            if (process.ExitCode != 0)
+                throw new InvalidOperationException($"Python analysis failed: {error}");
 
-        return output;
+            return output;
+        }
+        finally
+        {
+            AnalysisLock.Release();
+        }
     }
 }

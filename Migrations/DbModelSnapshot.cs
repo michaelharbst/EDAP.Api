@@ -214,7 +214,7 @@ namespace EDAP.Api.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<DateTime>("ImportedCompleted")
+                    b.Property<DateTime?>("ImportedCompleted")
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime>("ImportedStart")
@@ -229,10 +229,25 @@ namespace EDAP.Api.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
 
+                    b.Property<int?>("MissingCount")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("NewCount")
+                        .HasColumnType("int");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<int?>("TotalCount")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("UnchangedCount")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("UpdatedCount")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
