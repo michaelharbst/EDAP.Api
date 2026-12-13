@@ -1,8 +1,9 @@
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState } from 'react'
 import ProjectSelector from '../Components/ProjectSelector'
 import AggregatedTimeInStatusChart from '../Components/AggregatedTimeInStatusChart'
 import WorkflowDurationChart from '../Components/WorkFlowDurationChart'
 import WorkflowDeviationsPanel from '../Components/WorkFlowDeviationsPanel'
+import { fetchAnalysis } from '../Services/api'
 
 export default function ProcessAnalysisPage({ projects }) {
     const [selectedProjectIds, setSelectedProjectIds] = useState([])
@@ -14,7 +15,6 @@ export default function ProcessAnalysisPage({ projects }) {
     const [analyses, setAnalyses] = useState([])
     const [analysisLoading, setAnalysisLoading] = useState(false)
     const [analysisError, setAnalysisError] = useState('')
-    const analysisCache = useRef(new Map())
 
     useEffect(() => {
         setAnalyses([])
@@ -33,28 +33,18 @@ export default function ProcessAnalysisPage({ projects }) {
                 const results = []
 
                 for (const projectId of selectedProjectIds) {
-                    const cacheKey = `${projectId}-${workingDaysOnly}-${reopenedOnly}-${completionFilter}`
-
-                    if (analysisCache.current.has(cacheKey)) {
-                        results.push(analysisCache.current.get(cacheKey))
-                        continue
-                    }
+                    if (controller.signal.aborted)
+                        return
 
                     const url = `/api/analytics/${projectId}/timeinstatus` +
                         `?workingDaysOnly=${workingDaysOnly}&reopenedOnly=${reopenedOnly}` +
                         `&completionFilter=${completionFilter}`
 
-                    const response = await fetch(url, { signal: controller.signal })
-
-                    if (!response.ok)
-                        throw new Error(`Analysis failed for project ${projectId}: HTTP ${response.status}`)
-
-                    const data = await response.json()
+                    const data = await fetchAnalysis(url)
                     const project = projects.find(p => p.id === projectId)
 
                     const analysis = { ...data, projectName: project?.name ?? String(projectId) }
 
-                    analysisCache.current.set(cacheKey, analysis)
                     results.push(analysis)
                 }
 
@@ -62,7 +52,7 @@ export default function ProcessAnalysisPage({ projects }) {
                     setAnalyses(results)
 
             } catch (error) {
-                if (error.name !== 'AbortError')
+                if (!controller.signal.aborted && error.name !== 'AbortError')
                     setAnalysisError(error.message)
             } finally {
                 if (!controller.signal.aborted)

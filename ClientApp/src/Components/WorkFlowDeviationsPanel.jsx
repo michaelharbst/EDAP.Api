@@ -1,15 +1,11 @@
-﻿import { useEffect, useRef, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import WorkflowDeviationsChart from './WorkFlowDeviationChart'
-
-const EXPECTED_WORKFLOW = ['To Do', 'In Progress', 'In Review', 'Done']
+import { fetchAnalysis } from '../Services/api'
 
 export default function WorkflowDeviationsPanel({ projects, selectedProjectIds }) {
-
     const [analyses, setAnalyses] = useState([])
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState('')
-
-    const analysisCache = useRef(new Map())
 
     useEffect(() => {
         const controller = new AbortController()
@@ -22,32 +18,15 @@ export default function WorkflowDeviationsPanel({ projects, selectedProjectIds }
             try {
                 const results = []
 
-                const parameters = new URLSearchParams()
-
-                EXPECTED_WORKFLOW.forEach(status => parameters.append('expectedWorkflow', status))
-
                 for (const projectId of selectedProjectIds) {
+                    if (controller.signal.aborted)
+                        return
 
-                    const cacheKey = `${projectId}_${parameters.toString()}`
-
-                    if (analysisCache.current.has(cacheKey)) {
-                        results.push(analysisCache.current.get(cacheKey))
-                        continue
-                    }
-
-                    const url = `/api/analytics/${projectId}/conformance?${parameters.toString()}`
-
-                    const response = await fetch(url, { signal: controller.signal })
-
-                    if (!response.ok)
-                        throw new Error(`Workflow analysis failed for project ${projectId}: HTTP ${response.status}`)
-
-                    const data = await response.json()
+                    const url = `/api/analytics/${projectId}/conformance`
+                    const data = await fetchAnalysis(url)
                     const project = projects.find(p => p.id === projectId)
-
                     const analysis = { ...data, projectName: project?.name ?? String(projectId) }
 
-                    analysisCache.current.set(cacheKey, analysis)
                     results.push(analysis)
                 }
 
@@ -69,20 +48,39 @@ export default function WorkflowDeviationsPanel({ projects, selectedProjectIds }
 
     }, [selectedProjectIds, projects])
 
+    const workflowGroups = new Map()
+
+    for (const analysis of analyses) {
+        const workflow = analysis.expectedStatuses.join(' → ')
+
+        if (!workflowGroups.has(workflow))
+            workflowGroups.set(workflow, [])
+
+        workflowGroups.get(workflow).push(analysis.projectName)
+    }
+
     return (
         <section>
             <h3>Workflow Deviations – Project Comparison</h3>
-
-            <div className="expected-workflow">
-                <strong>Expected workflow: </strong>
-                {EXPECTED_WORKFLOW.join(' → ')}
-            </div>
 
             {loading && <p>Calculating workflow analysis...</p>}
             {error && <p>{error}</p>}
 
             {analyses.length > 0 && (
-                <WorkflowDeviationsChart analyses={analyses} />
+                <>
+                    <div className="expected-workflow">
+                        <strong>Standard processes:</strong>
+
+                        {[...workflowGroups.entries()].map(([workflow, projectNames]) => (
+                            <div key={workflow} className="workflow-group">
+                                <strong>{projectNames.join(', ')}</strong>
+                                <div>{workflow}</div>
+                            </div>
+                        ))}
+                    </div>
+
+                    <WorkflowDeviationsChart analyses={analyses} />
+                </>
             )}
         </section>
     )

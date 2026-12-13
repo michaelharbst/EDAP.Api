@@ -1,5 +1,6 @@
 ﻿import { useEffect, useState } from 'react'
 import CycleTimeChart from '../Components/CycleTimeChart'
+import { fetchAnalysis } from '../Services/api'
 
 export default function CycleTimePage({ projects }) {
     const [selectedProjectId, setSelectedProjectId] = useState('')
@@ -24,16 +25,13 @@ export default function CycleTimePage({ projects }) {
         const url = `/api/analytics/${selectedProjectId}/cycletime` +
             `?measurement=${measurement}&workingDaysOnly=${workingDaysOnly}`
 
-        fetch(url, { signal: controller.signal })
-            .then(response => {
-                if (!response.ok)
-                    throw new Error(`Analysis failed: HTTP ${response.status}`)
-
-                return response.json()
+        fetchAnalysis(url)
+            .then(data => {
+                if (!controller.signal.aborted)
+                    setAnalysis(data)
             })
-            .then(data => setAnalysis(data))
             .catch(error => {
-                if (error.name !== 'AbortError')
+                if (error.name !== 'AbortError' && !controller.signal.aborted)
                     setAnalysisError(error.message)
             })
             .finally(() => {

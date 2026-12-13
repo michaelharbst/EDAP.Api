@@ -255,3 +255,91 @@ section {
         grid-template-columns: 1fr;
     }
 }
+
+/* Authentication */
+
+.login-panel {
+    max-width: 420px;
+    margin: 60px auto;
+    padding: 32px;
+}
+
+    .login-panel form {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .login-panel input {
+        padding: 10px;
+        font-size: 16px;
+        border: 1px solid #d1d5db;
+        border-radius: 4px;
+    }
+
+    .login-panel button {
+        margin-top: 8px;
+    }
+
+.user-session {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 20px;
+    font-size: 14px;
+}
+
+.error-message {
+    color: #b91c1c;
+}
+
+.success-message {
+    color: #15803d;
+}
+
+.workflow-group {
+    margin-top: 8px;
+}
+
+/* Administration */
+
+.workflow-status-options {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 20px 0;
+}
+
+.administration-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 20px 0;
+}
+
+    .administration-actions button {
+        padding: 8px 16px;
+        cursor: pointer;
+    }
+
+        .administration-actions button:disabled {
+            cursor: default;
+        }
+
+.import-history {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+    .import-history th,
+    .import-history td {
+        padding: 10px;
+        text-align: left;
+        border-bottom: 1px solid #d1d5db;
+    }
+
+#import-project-key {
+    padding: 8px;
+    font-size: 14px;
+}

@@ -10,38 +10,27 @@
 } from 'recharts'
 import { useState, useRef } from 'react'
 import IndividualTimeInStatus from './IndividualTimeInStatus.jsx'
+import { fetchAnalysis } from '../Services/api.js';
 
 export default function CycleTimeChart({ analysis }) {
     const [individualAnalysis, setIndividualAnalysis] = useState(null)
     const [individualLoading, setIndividualLoading] = useState(false)
     const [individualError, setIndividualError] = useState('')
 
-    const individualCache = useRef(new Map())
     const requestId = useRef(0)
 
     async function selectWorkItem(point) {
         const currentRequest = ++requestId.current
-        const cacheKey = `${analysis.projectId}_${point.key}_${analysis.workingDaysOnly}`
 
         setIndividualError('')
         setIndividualAnalysis(null)
         setIndividualLoading(true)
 
         try {
-            let data = individualCache.current.get(cacheKey)
+            const url = `/api/analytics/${analysis.projectId}/timeinstatus/${encodeURIComponent(point.key)}` +
+                `?workingDaysOnly=${analysis.workingDaysOnly}`
 
-            if (!data) {
-                const url = `/api/analytics/${analysis.projectId}/timeinstatus/${encodeURIComponent(point.key)}`
-                    + `?workingDaysOnly=${analysis.workingDaysOnly}`
-
-                const response = await fetch(url)
-
-                if (!response.ok)
-                    throw new Error(`Individual analysis failed: HTTP ${response.status}`)
-
-                data = await response.json()
-                individualCache.current.set(cacheKey, data)
-            }
+            const data = await fetchAnalysis(url)
 
             if (currentRequest === requestId.current)
                 setIndividualAnalysis({
