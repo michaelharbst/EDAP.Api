@@ -29,28 +29,28 @@ export default function WorkflowDeviationsChart({ analyses }) {
 
                 <XAxis type="number" domain={[0, 100]} tickFormatter={value => `${value}%`} />
 
-                <YAxis type="category" dataKey="projectName" width={190} interval={0} tick={{ fontsize: 12}} />
+                <YAxis type="category" dataKey="projectName" width={220} interval={0} tick={{ fontSize: 18}} />
 
                 <Tooltip formatter={formatPercentage} />
 
                 <Legend layout="vertical" align="center" verticalAlign="bottom" />
 
                 <Bar dataKey="compliant" name="Closed work items following the standard process" stackId="workflow"
-                    fill="#16a34a" barSize={30} isAnimationActive={false}>
+                    fill="#16a34a" barSize={40} isAnimationActive={false}>
                     <LabelList dataKey="compliant" position="center"
-                        fill="#ffffff" fontSize={12} formatter={formatLabel} />
+                        fill="#ffffff" fontSize={18} fontWeight={500} formatter={formatLabel} />
                 </Bar>
 
                 <Bar dataKey="incomplete" name="Open work items following the standard process" stackId="workflow"
-                    fill="#94a3b8" barSize={30} isAnimationActive={false}>
+                    fill="#94a3b8" barSize={40} isAnimationActive={false}>
                     <LabelList dataKey="incomplete" position="center"
-                        fill="#ffffff" fontSize={12} formatter={formatLabel} />
+                        fill="#ffffff" fontSize={18} fontWeight={500} formatter={formatLabel} />
                 </Bar>
 
                 <Bar dataKey="deviation" name="Work items following a non-standard process" stackId="workflow"
-                    fill="#dc2626" barSize={30} isAnimationActive={false}>
+                    fill="#dc2626" barSize={40} isAnimationActive={false}>
                     <LabelList dataKey="deviation" position="center"
-                        fill="#ffffff" fontSize={12} formatter={formatLabel} />
+                        fill="#ffffff" fontSize={18} fontWeight={500} formatter={formatLabel} />
                 </Bar>
 
             </BarChart>
