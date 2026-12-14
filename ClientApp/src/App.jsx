@@ -6,6 +6,24 @@ import LoginPage from './Pages/LoginPage'
 import { apiFetch, setAccessToken } from './Services/api'
 import './App.css'
 
+const DEFAULT_CYCLE_TIME_SETTINGS = {
+    selectedProjectId: '',
+    measurement: 'cycle',
+    workingDaysOnly: false
+}
+
+const DEFAULT_PROCESS_ANALYSIS_SETTINGS = {
+    selectedProjectIds: [],
+    workingDaysOnly: false,
+    reopenedOnly: false,
+    statistic: 'p50',
+    completionFilter: 'completed'
+}
+
+const DEFAULT_ADMINISTRATION_SETTINGS = {
+    selectedProjectId: '',
+    projectKey: ''
+}
 function App() {
     const [user, setUser] = useState(null)
     const [projects, setProjects] = useState([])
@@ -14,6 +32,10 @@ function App() {
     const [activePage, setActivePage] = useState('cycle-time')
 
     const isAdmin = user?.roles.includes('Admin') ?? false
+
+    const [cycleTimeSettings, setCycleTimeSettings] = useState(DEFAULT_CYCLE_TIME_SETTINGS)
+    const [processAnalysisSettings, setProcessAnalysisSettings] = useState(DEFAULT_PROCESS_ANALYSIS_SETTINGS)
+    const [administrationSettings, setAdministrationSettings] = useState(DEFAULT_ADMINISTRATION_SETTINGS)
 
     async function loadProjects(signal) {
         setLoading(true)
@@ -50,6 +72,9 @@ function App() {
         setError('')
         setLoading(true)
         setActivePage('cycle-time')
+        setCycleTimeSettings(DEFAULT_CYCLE_TIME_SETTINGS)
+        setProcessAnalysisSettings(DEFAULT_PROCESS_ANALYSIS_SETTINGS)
+        setAdministrationSettings(DEFAULT_ADMINISTRATION_SETTINGS)
     }
 
     useEffect(() => {
@@ -95,15 +120,22 @@ function App() {
                     {error && <p className="error-message">{error}</p>}
 
                     {!loading && !error && activePage === 'cycle-time' && (
-                        <CycleTimePage projects={projects} />
+                        <CycleTimePage projects={projects}
+                            settings={cycleTimeSettings}
+                            setSettings={setCycleTimeSettings} />
                     )}
 
                     {!loading && !error && activePage === 'process-analysis' && (
-                        <ProcessAnalysisPage projects={projects} />
+                        <ProcessAnalysisPage projects={projects}
+                            settings={processAnalysisSettings}
+                            setSettings={setProcessAnalysisSettings} />
                     )}
 
                     {activePage === 'administration' && isAdmin && (
-                        <AdministrationPage projects={projects} onDataImported={() => loadProjects()} />
+                        <AdministrationPage projects={projects}
+                            settings={administrationSettings}
+                            setSettings={setAdministrationSettings}
+                            onDataImported={() => loadProjects()} />
                     )}
                 </>
             )}

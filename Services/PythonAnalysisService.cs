@@ -4,7 +4,7 @@ namespace EDAP.Api.Services;
 
 public class PythonAnalysisService
 {
-    private static readonly SemaphoreSlim AnalysisLock = new(1, 1);
+    private static readonly SemaphoreSlim AnalysisLock = new(2, 2);
 
     private readonly string _pythonExecutable;
     private readonly string _workingDirectory;

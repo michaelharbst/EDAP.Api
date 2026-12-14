@@ -5,16 +5,32 @@ import WorkflowDurationChart from '../Components/WorkFlowDurationChart'
 import WorkflowDeviationsPanel from '../Components/WorkFlowDeviationsPanel'
 import { fetchAnalysis } from '../Services/api'
 
-export default function ProcessAnalysisPage({ projects }) {
-    const [selectedProjectIds, setSelectedProjectIds] = useState([])
-    const [workingDaysOnly, setWorkingDaysOnly] = useState(false)
-    const [reopenedOnly, setReopenedOnly] = useState(false)
-    const [statistic, setStatistic] = useState('p50')
-    const [completionFilter, setCompletionFilter] = useState('completed')
+export default function ProcessAnalysisPage({ projects, settings, setSettings }) {
+    const { selectedProjectIds, workingDaysOnly, reopenedOnly, statistic, completionFilter } = settings
 
     const [analyses, setAnalyses] = useState([])
     const [analysisLoading, setAnalysisLoading] = useState(false)
-    const [analysisError, setAnalysisError] = useState('')
+    const [analysisError, setAnalysisError] = useState('')  
+
+    function setSelectedProjectIds(value) {
+        setSettings(previous => ({ ...previous, selectedProjectIds: value }))
+    }
+
+    function setWorkingDaysOnly(value) {
+        setSettings(previous => ({ ...previous, workingDaysOnly: value }))
+    }
+
+    function setReopenedOnly(value) {
+        setSettings(previous => ({ ...previous, reopenedOnly: value }))
+    }
+
+    function setStatistic(value) {
+        setSettings(previous => ({ ...previous, statistic: value }))
+    }
+
+    function setCompletionFilter(value) {
+        setSettings(previous => ({ ...previous, completionFilter: value }))
+    }
 
     useEffect(() => {
         setAnalyses([])

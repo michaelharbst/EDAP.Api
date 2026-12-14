@@ -3,14 +3,23 @@ import { apiFetch, clearAnalysisCache } from '../Services/api'
 
 const ALLOWED_STATUSES = ['Backlog', 'To Do', 'In Progress', 'In Review', 'Done']
 
-export default function AdministrationPage({ projects, onDataImported }) {
-    const [selectedProjectId, setSelectedProjectId] = useState('')
+async function fetchWorkflow(projectId, signal) {
+    const response = await apiFetch(`/api/projects/${projectId}/workflow`, { signal })
+    if (!response.ok)
+        throw new Error(`Failed to fetch workflow: HTTP ${response.status}`)
+
+    const data = await response.json()
+    return data.statuses
+}
+
+export default function AdministrationPage({ projects, settings, setSettings, onDataImported }) {
+    const { selectedProjectId, projectKey } = settings
+
     const [statuses, setStatuses] = useState([])
-    const [workflowLoading, setWorkflowLoading] = useState(false)
+    const [workflowLoading, setWorkflowLoading] = useState(Boolean(selectedProjectId))
     const [workflowMessage, setWorkflowMessage] = useState('')
     const [workflowError, setWorkflowError] = useState('')
 
-    const [projectKey, setProjectKey] = useState('')
     const [importLoading, setImportLoading] = useState(false)
     const [importResult, setImportResult] = useState(null)
     const [importError, setImportError] = useState('')
@@ -18,40 +27,44 @@ export default function AdministrationPage({ projects, onDataImported }) {
     const [historyError, setHistoryError] = useState('')
     const [historyLoading, setHistoryLoading] = useState(true)
 
-
     useEffect(() => {
+        if (!selectedProjectId)
+            return
+
         const controller = new AbortController()
 
-        loadImportHistory(controller.signal)
+        fetchWorkflow(selectedProjectId, controller.signal)
+            .then(data => {
+                if (!controller.signal.aborted)
+                    setStatuses(data)
+            })
+            .catch(error => {
+                if (!controller.signal.aborted)
+                    setWorkflowError(error.message)
+            })
+            .finally(() => {
+                if (!controller.signal.aborted)
+                    setWorkflowLoading(false)
+            })
 
         return () => controller.abort()
-    }, [])
 
-    async function loadWorkflow(projectId) {
-        setSelectedProjectId(projectId)
+    }, [selectedProjectId])
+
+    function setSelectedProjectId(value) {
+        setSettings(previous => ({ ...previous, selectedProjectId: value }))
+    }
+
+    function setProjectKey(value) {
+        setSettings(previous => ({ ...previous, projectKey: value }))
+    }
+
+    function loadWorkflow(projectId) {
         setStatuses([])
         setWorkflowMessage('')
         setWorkflowError('')
-
-
-        if (!projectId)
-            return
-
-        setWorkflowLoading(true)
-
-        try {
-            const response = await apiFetch(`/api/projects/${projectId}/workflow`)
-
-            if (!response.ok)
-                throw new Error(`Failed to load workflow: HTTP ${response.status}`)
-
-            const data = await response.json()
-            setStatuses(data.statuses)
-        } catch (error) {
-            setWorkflowError(error.message)
-        } finally {
-            setWorkflowLoading(false)
-        }
+        setWorkflowLoading(Boolean(projectId))
+        setSelectedProjectId(projectId)
     }
 
     function toggleStatus(status) {
@@ -80,7 +93,7 @@ export default function AdministrationPage({ projects, onDataImported }) {
                 throw new Error(`Failed to save workflow: HTTP ${response.status}`)
 
             setWorkflowMessage('Standard process saved successfully.')
-            clearAnalysisCache()
+            clearAnalysisCache(selectedProjectId)
         } catch (error) {
             setWorkflowError(error.message)
         } finally {
@@ -100,8 +113,13 @@ export default function AdministrationPage({ projects, onDataImported }) {
 
             if (!response.ok)
                 throw new Error(`Failed to reset workflow: HTTP ${response.status}`)
-            clearAnalysisCache()
-            await loadWorkflow(selectedProjectId)
+
+            clearAnalysisCache(selectedProjectId)
+
+            const data = await fetchWorkflow(selectedProjectId)
+            setStatuses(data)
+
+            setWorkflowMessage('Standard process reset successfully.')
 
         } catch (error) {
             setWorkflowError(error.message)
@@ -131,6 +149,14 @@ export default function AdministrationPage({ projects, onDataImported }) {
                 setHistoryLoading(false)
         }
     }
+
+    useEffect(() => {
+        const controller = new AbortController()
+
+        loadImportHistory(controller.signal)
+
+        return () => controller.abort()
+    }, [])
 
     async function importProject() {
         setImportLoading(true)

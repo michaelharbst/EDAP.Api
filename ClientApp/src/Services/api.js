@@ -2,8 +2,13 @@
 
 const analysisCache = new Map()
 
-export function clearAnalysisCache() {
-    analysisCache.clear()
+export function clearAnalysisCache(projectId = null) {
+    if (projectId === null) {
+        analysisCache.clear()
+        return
+    }
+
+    analysisCache.delete(`/api/analytics/${projectId}/conformance`)
 }
 
 export function setAccessToken(token) {

@@ -2,13 +2,24 @@
 import CycleTimeChart from '../Components/CycleTimeChart'
 import { fetchAnalysis } from '../Services/api'
 
-export default function CycleTimePage({ projects }) {
-    const [selectedProjectId, setSelectedProjectId] = useState('')
+export default function CycleTimePage({ projects, settings, setSettings }) {
+    const { selectedProjectId, measurement, workingDaysOnly } = settings
+
     const [analysis, setAnalysis] = useState(null)
     const [analysisLoading, setAnalysisLoading] = useState(false)
     const [analysisError, setAnalysisError] = useState('')
-    const [measurement, setMeasurement] = useState('cycle')
-    const [workingDaysOnly, setWorkingDaysOnly] = useState(false)
+
+    function setSelectedProjectId(value) {
+        setSettings(previous => ({ ...previous, selectedProjectId: value }))
+    }
+
+    function setMeasurement(value) {
+        setSettings(previous => ({ ...previous, measurement: value }))
+    }
+
+    function setWorkingDaysOnly(value) {
+        setSettings(previous => ({ ...previous, workingDaysOnly: value }))
+    }
 
     useEffect(() => {
         setAnalysis(null)

@@ -21,7 +21,7 @@ export default function WorkflowDeviationsChart({ analyses }) {
     const formatLabel = value => value >= 5 ? `${value.toFixed(1)}%` : ''
 
     return (
-        <ResponsiveContainer width="100%" height={Math.max(200, chartData.length * 65 + 80)}>
+        <ResponsiveContainer width="100%" height={Math.max(250, chartData.length * 85 + 120)}>
             <BarChart data={chartData} layout="vertical"
                 margin={{ top: 20, right: 30, bottom: 20, left: 20 }}>
 
@@ -29,7 +29,7 @@ export default function WorkflowDeviationsChart({ analyses }) {
 
                 <XAxis type="number" domain={[0, 100]} tickFormatter={value => `${value}%`} />
 
-                <YAxis type="category" dataKey="projectName" width={130} />
+                <YAxis type="category" dataKey="projectName" width={190} interval={0} tick={{ fontsize: 12}} />
 
                 <Tooltip formatter={formatPercentage} />
 

@@ -41,14 +41,17 @@ section {
 }
 
 .workflow-statistics-header {
+    height: 45px;
     font-size: 14px;
     font-weight: 600;
-    margin-bottom: 5px;
+    margin-bottom: 0;
+    box-sizing: border-box;
 }
 
 .workflow-statistics-row {
     height: 65px;
     font-size: 18px;
+    box-sizing: border-box;
 }
 
 @media (max-width: 1000px) {

@@ -13,6 +13,12 @@ const STATUS_COLORS = {
 
 const STATUS_ORDER = ['Backlog', 'To Do', 'In Progress', 'In Review']
 
+const ROW_HEIGHT = 65
+const HEADER_HEIGHT = 45
+const X_AXIS_HEIGHT = 30
+const LEGEND_HEIGHT = 30
+const BOTTOM_MARGIN = 5
+
 function formatDuration(days) {
     if (days === null || days === undefined)
         return 'N/A'
@@ -83,19 +89,21 @@ export default function WorkflowDurationChart({
     return (
         <div className="workflow-duration-layout">
 
-            <ResponsiveContainer width="100%" height={chartData.length * 65 + 70}>
+            <ResponsiveContainer width="100%"
+                height={chartData.length * ROW_HEIGHT + HEADER_HEIGHT + X_AXIS_HEIGHT + LEGEND_HEIGHT + BOTTOM_MARGIN}>
+
                 <BarChart data={chartData} layout="vertical"
-                    margin={{ top: 5, right: 80, bottom: 5, left: 20 }}>
+                    margin={{ top: HEADER_HEIGHT, right: 80, bottom: BOTTOM_MARGIN, left: 20 }}>
 
                     <CartesianGrid strokeDasharray="3 3" />
 
-                    <XAxis type="number" domain={[0, 'auto']} tickFormatter={formatDuration} />
+                    <XAxis type="number" domain={[0, 'auto']} height={X_AXIS_HEIGHT} tickFormatter={formatDuration} />
 
                     <YAxis type="category" dataKey="projectName" width={160} interval={0} />
 
                     <Tooltip formatter={formatDuration} />
 
-                    <Legend itemSorter={item => statuses.indexOf(item.dataKey)} />
+                    <Legend height={LEGEND_HEIGHT} itemSorter={item => statuses.indexOf(item.dataKey)} />
 
                     {statuses.map(status => (
                         <Bar key={status} dataKey={status} stackId="workflow"
