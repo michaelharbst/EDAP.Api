@@ -52,6 +52,28 @@ The frontend caches analysis requests in memory, including in-flight requests. C
 | Testing | pytest, Postman, manual UI and integration checks |
 | Planning and version control | Jira, Git, GitHub |
 
+
+## Application Screenshots
+
+### Cycle Time Analysis
+
+Cycle time distribution, percentile metrics and individual work item drill-down.
+
+![Cycle Time Analysis](docs/screenshots/cycle-time.png)
+
+### Process Analysis
+
+Comparison of workflow performance and process conformance across multiple projects.
+
+![Process Analysis](docs/screenshots/process-analysis.png)
+
+### Administration
+
+Project-specific workflow configuration, Jira data import and import statistics.
+
+![Administration](docs/screenshots/administration.png)
+
+
 ## Installation and local setup
 
 The default setup targets Windows with SQL Server Express and Windows Authentication. Jira access is **not required** for synthetic data generation or analytics. Live Jira import is optional.
